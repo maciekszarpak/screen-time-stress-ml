@@ -61,7 +61,7 @@ print("  id unique:", df["id"].is_unique)
 #  the same person written twice under different ids
 print("  Duplicates ignoring id:", df.drop(columns="id").duplicated().sum())
 
-# text columns: spaces, number of categories, normalisation (lowercase + strip)
+# text columns: spaces, number of categories, normalisation 
 for c in df.select_dtypes(exclude="number").columns:
     print("  ", c, "- spaces:", (df[c] != df[c].str.strip()).sum(),
           "categories:", df[c].nunique(), "after normalisation:", df[c].str.lower().str.strip().nunique())

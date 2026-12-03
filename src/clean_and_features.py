@@ -10,26 +10,26 @@ REMOVED_FILE = "results/cleaning/removed_rows.csv"
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
 os.makedirs(os.path.dirname(REMOVED_FILE), exist_ok=True)
 
-# columns that are NOT used for modelling and are dropped from the output:
-# id - only an identifier, high_risk_flag - almost certainly derived from the target (data leakage)
+# columns that are not used for modelling and are dropped from the output:
+# id - only an identifier, high_risk_flag - derived from the target 
 DROP_COLUMNS = ["id", "high_risk_flag"]
 
 # columns used to find extreme values (IQR method)
 IQR_COLUMNS = ["device_hours_per_day", "phone_unlocks", "notifications_per_day",
                "social_media_mins", "study_mins"]
-IQR_FACTOR = 3  # 3 instead of the usual 1.5 - 1.5 removes ~13% of rows, which is too much for this data
+IQR_FACTOR = 3  # 3 instead of the usual 1.5 - 1.5 removes 13% of rows, which is too much for this data
 
 df = pd.read_csv(DATA_PATH)
 rows_start = len(df)
 print("Rows at start:", rows_start)
 
-# ---- 1. duplicates and NaN (safety check, there are none in this dataset)
+# 1. duplicates and NaN (safety check, there are none in this dataset)
 df = df.drop_duplicates()
 df = df.dropna()
 print("Rows after removing duplicates and NaN:", len(df))
 print()
 
-# ---- 2. rows removed by the conditions
+# 2. rows removed by the conditions
 conditions = {}
 
 # the day has only 24 hours
@@ -63,7 +63,7 @@ print("Rows removed by the conditions:", remove.sum())
 print("Rows left:", len(df), f"({len(df) / rows_start:.1%} of the original data)")
 print()
 
-# ---- 3. new features
+# 3. new features
 # share of social media in the total screen time (0 - 1)
 # in some rows social media time is longer than the screen time, so the value is cut to 1
 df["social_share"] = ((df["social_media_mins"] / 60) / df["device_hours_per_day"]).clip(upper=1)
@@ -74,12 +74,12 @@ load_cols = ["device_hours_per_day", "phone_unlocks", "notifications_per_day"]
 z_scores = (df[load_cols] - df[load_cols].mean()) / df[load_cols].std()
 df["digital_load_index"] = z_scores.mean(axis=1)
 
-# flags with fixed thresholds taken from the EDA (they do not depend on the data, so no leakage)
+# flags with fixed thresholds taken from the EDA
 # short sleep: stress rises clearly below 6 h of sleep
 df["short_sleep_flag"] = (df["sleep_hours"] < 6).astype(int)
 # very long screen time: stress jumps above ~10 h per day
 df["over_10h_screen_flag"] = (df["device_hours_per_day"] > 10).astype(int)
-# hours above 10 h (0 for 10 h or less): the flag says only IF the limit is exceeded, this says BY HOW MUCH
+# hours above 10 h
 df["hours_over10"] = (df["device_hours_per_day"] - 10).clip(lower=0)
 
 new_cols = ["social_share", "digital_load_index", "short_sleep_flag", "over_10h_screen_flag", "hours_over10"]
@@ -90,7 +90,7 @@ print("NaN / inf in new features:",
       int(np.isinf(df[new_cols]).sum().sum()))
 print()
 
-# ---- 4. drop the columns that must not be used for modelling and save
+# 4. drop the columns that must not be used for modelling and save
 df = df.drop(columns=DROP_COLUMNS)
 df.to_csv(OUT_FILE, index=False)
 print("Columns in the output:", df.shape[1])

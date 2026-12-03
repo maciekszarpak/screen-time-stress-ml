@@ -15,7 +15,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
-from xgboost import XGBClassifier  # a separate package (python -m pip install xgboost)
+from xgboost import XGBClassifier  # a separate package
 from sklearn.metrics import roc_auc_score, roc_curve, f1_score, accuracy_score, recall_score
 
 warnings.filterwarnings("ignore")
@@ -25,7 +25,7 @@ OUT_DIR = "results/train_binary"
 FINAL_DIR = "results/final_models"        
 FINAL_MODEL = "stress_binary.joblib"
 TARGET = "stress_level"
-HIGH_STRESS = 7      # stress >= 7 means high stress (about 1/3 of the people)
+HIGH_STRESS = 7      # stress >= 7 means high stress
 N_SPLITS = 10        
 MAIN_SEED = 42       
 FORCE_SET = "D (7)"
@@ -80,7 +80,7 @@ for set_name, (cols, _) in candidate_sets.items():
         for model_name, model in make_models().items():
             model.fit(df.loc[tr, cols], y[tr])
             proba = model.predict_proba(df.loc[te, cols])[:, 1]   # probability of high stress
-            pred = (proba >= 0.5).astype(int)                     # yes/no answer with the border at 0.5
+            pred = (proba >= 0.5).astype(int)                    
             scores.setdefault((set_name, model_name, "roc_auc"), []).append(roc_auc_score(y[te], proba))
             scores.setdefault((set_name, model_name, "f1_high"), []).append(f1_score(y[te], pred))
             scores.setdefault((set_name, model_name, "recall_high"), []).append(recall_score(y[te], pred))

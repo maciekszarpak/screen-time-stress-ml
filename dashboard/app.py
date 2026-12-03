@@ -9,7 +9,6 @@ st.set_page_config(page_title="Screen time and stress", layout="wide")
 
 
 # cache_resource: the models and the data are loaded once and kept in memory
-# (the page is not re-reading the files after every move of a slider)
 @st.cache_resource
 def get_artifacts():
     return L.load_artifacts()
@@ -29,14 +28,14 @@ def get_shap(inputs_tuple):
     return L.explain_risk(art, dict(inputs_tuple))
 
 
-df = art["data"]   # the cleaned data 
+df = art["data"]
 # icons of the recommendations and the colours of the charts
 LEVEL_ICON = {"high": "🔴", "medium": "🟠", "info": "🔵", "ok": "🟢"}
 BLUE, RED, GREY = "#2b6cb0", "#d64545", "#b9c9dd"
 
 
 def med(col):
-    # median of a column = the starting value of a slider (a typical person)
+    # median of a column = the starting value of a slider
     return float(df[col].median())
 
 
@@ -55,7 +54,6 @@ sleep = life_box.slider("Sleep (hours)", 3.0, 11.0, round(med("sleep_hours"), 1)
 activity = life_box.slider("Days with physical activity per week", 0, 7, int(med("physical_activity_days")))
 
 max_hours = L.max_screen_hours(sleep)   # 24 h - sleep (at most 18 h)
-# st.session_state keeps the value of the screen time slider between the runs of the page
 if "hours" not in st.session_state:
     st.session_state["hours"] = round(med("device_hours_per_day"), 1)
 # if the sleep was increased, the old screen time may be above the new maximum
@@ -68,12 +66,11 @@ unlocks = screen_box.slider("Phone unlocks per day", 0, 400, int(med("phone_unlo
 notifs = screen_box.slider("Notifications per day", 0, 1200, int(med("notifications_per_day")), 10)
 social = screen_box.slider("Social media (minutes per day)", 0, 640, int(med("social_media_mins")), 5)
 
-# all answers in one dictionary (the keys are the column names of the training data);
-# the logic adds the derived features (the 10 h flag and the hours above 10 h) itself
+
 inputs = {"device_hours_per_day": hours, "phone_unlocks": unlocks, "notifications_per_day": notifs,
           "social_media_mins": social, "sleep_hours": sleep, "physical_activity_days": activity}
 
-# prediction of both models: the stress level (regression) and the risk of high stress (classifier)
+# prediction of both models: the stress level and the risk of high stress
 pred = L.predict(art, inputs)
 # warnings about impossible or unusual combinations
 for w in L.consistency_warnings(art, inputs):
@@ -159,7 +156,7 @@ with tab_pred:
 # tab: risk curve and what-if
 with tab_curve:
     st.subheader("How the risk changes with screen time")
-    # the risk for every value of screen time (the other habits are scaled with it); red dot = the user now
+    # the risk for every value of screen time; red dot = the user now
     curve = L.risk_curve(art, inputs)
     figc = go.Figure()
     figc.add_trace(go.Scatter(x=curve["hours"], y=curve["risk"] * 100, mode="lines", line=dict(color=BLUE, width=3),
@@ -179,7 +176,7 @@ with tab_curve:
     c1, c2 = st.columns(2)
     d_hours = c1.slider("How many hours less on screens?", 0.0, 6.0, 1.0, 0.5)
     d_sleep = c2.slider("How many hours more sleep?", 0.0, 3.0, 0.0, 0.5)
-    # the same prediction after the change (the models run again with the new values)
+    # the same prediction after the change with different values 
     new = L.what_if(art, inputs, hours_delta=d_hours, sleep_delta=d_sleep)
     k1, k2, k3 = st.columns(3)
     k1.metric("Risk now", f"{risk_pct:.0f} %")
@@ -214,7 +211,7 @@ with tab_data:
         figr.update_layout(title="Spearman correlation with stress", height=420, xaxis_title="rho")
         st.plotly_chart(figr, width="stretch")
     with c2:
-        # one point = one person; Scattergl is a faster scatter plot (many points)
+        # one point = one person
         figs = go.Figure(go.Scattergl(x=df["device_hours_per_day"], y=df["stress_level"], mode="markers",
                                       marker=dict(size=4, opacity=0.25, color=BLUE)))
         figs.add_vline(x=L.SCREEN_THRESHOLD, line_dash="dash", line_color="red",
@@ -232,7 +229,7 @@ with tab_model:
     st.write(f"Stress estimate: **{art['reg']['name']}**. Risk of high stress: **{art['clf']['name']}**. "
              f"Data: {len(df)} people, {len(art['reg']['features'])} input features (screen, phone use, sleep, "
              f"lifestyle).")
-    # tables saved by the training scripts: the chosen set and the comparison of all the feature sets
+    # tables saved by the training scripts
     for folder, fname, title in [
             (L.REG_DIR, f"results_regression_{L.regression_label()}.csv", "Regression results (stress 1-10)"),
             (L.REG_DIR, "compare_sets_regression.csv", "Regression: comparison of the feature sets"),
