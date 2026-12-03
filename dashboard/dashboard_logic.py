@@ -5,19 +5,19 @@ import numpy as np
 import pandas as pd
 
 # paths 
-ROOT = Path(__file__).resolve().parent.parent           # project folder
+ROOT = Path(__file__).resolve().parent.parent 
 DATA_FILE = ROOT / "data" / "processed" / "data_clean_features.csv"
-MODEL_DIR = ROOT / "results" / "final_models"                       # the two models used by the dashboard
-CLASS_MODEL_FILE = MODEL_DIR / "stress_binary.joblib"               # classifier 
-REG_MODEL_FILE = MODEL_DIR / "stress_regression.joblib"             # regression 
-CLASS_DIR = ROOT / "results" / "train_binary"                       # tables of the classification training
-REG_DIR = ROOT / "results" / "train_regression"                     # tables of the regression training
+MODEL_DIR = ROOT / "results" / "final_models" 
+CLASS_MODEL_FILE = MODEL_DIR / "stress_binary.joblib" 
+REG_MODEL_FILE = MODEL_DIR / "stress_regression.joblib"
+CLASS_DIR = ROOT / "results" / "train_binary"  
+REG_DIR = ROOT / "results" / "train_regression" 
 
 # constants of the dashboard
-HIGH_STRESS = 7               # stress >= 7 means "high stress"
-SCREEN_THRESHOLD = 10         # hours, stress jumps above this value (EDA)
-SLEEP_THRESHOLD = 6           # hours, stress is clearly higher below this value (EDA)
-HOUR_BINS = [0, 2, 4, 6, 8, 10, 12, 14, 100]          # borders of the screen time groups (bar chart)
+HIGH_STRESS = 7               # stress >= 7 means high stress
+SCREEN_THRESHOLD = 10         # hours, stress jumps above this value 
+SLEEP_THRESHOLD = 6           # hours, stress is clearly higher below this value 
+HOUR_BINS = [0, 2, 4, 6, 8, 10, 12, 14, 100]
 HOUR_LABELS = ["0-2 h", "2-4 h", "4-6 h", "6-8 h", "8-10 h", "10-12 h", "12-14 h", "14+ h"]
 
 
@@ -55,7 +55,7 @@ def load_artifacts():
         raise FileNotFoundError(
             "Missing files: " + ", ".join(str(p.relative_to(ROOT)) for p in missing) +
             ". Run src/clean_and_features.py, src/train_regression_select.py and src/train_binary.py first.")
-    # every joblib file is a dictionary: {"model": ..., "features": [...], "name": "..."}
+    # every joblib file is a dictionary
     reg = joblib.load(reg_file)
     clf = joblib.load(clf_file)
     data = pd.read_csv(DATA_FILE)
@@ -72,20 +72,18 @@ def load_artifacts():
 
 # input -> model
 def build_input(art, inputs, features):
-    """Adds the 10 h screen flag and the hours above 10 h (same threshold as in clean_and_features.py)."""
-    d = dict(inputs)   # a copy, the answers of the user are not changed
+    """Adds the 10 h screen flag and the hours above 10 h."""
+    d = dict(inputs) 
     d["over_10h_screen_flag"] = int(d["device_hours_per_day"] > SCREEN_THRESHOLD)
     d["hours_over10"] = max(float(d["device_hours_per_day"]) - SCREEN_THRESHOLD, 0.0)
-    # a one-row table with exactly the columns (and the order) that the model was trained on
     return pd.DataFrame([d])[list(features)]
 
 
 def predict(art, inputs):
-    """Returns the stress estimate (1-10) and the probability of high stress (0-1)."""
+    """Returns the stress estimate and the probability of high stress."""
     reg, clf = art["reg"], art["clf"]
-    # the stress estimate is cut to the scale 1-10 (a linear model can go outside it)
+    # the stress estimate is cut to the scale 1-10
     stress = float(np.clip(reg["model"].predict(build_input(art, inputs, reg["features"]))[0], 1, 10))
-    # predict_proba gives [P(not high), P(high)]; [0, 1] is the probability of high stress
     p = float(clf["model"].predict_proba(build_input(art, inputs, clf["features"]))[0, 1])
     return {"stress": stress, "risk": _real_probability(art, p)}
 
@@ -95,25 +93,18 @@ def _real_probability(art, p):
         return p
     p = float(np.clip(p, 1e-6, 1 - 1e-6))   
     base = float((art["data"]["stress_level"] >= HIGH_STRESS).mean())
-    # logit = log(p / (1 - p)); 'balanced' weights act like a 50% share (logit 0), so only the real share is added
     logit = np.log(p / (1 - p)) + np.log(base / (1 - base))
-    return float(1 / (1 + np.exp(-logit)))   # back from the logit to a probability (sigmoid)
+    return float(1 / (1 + np.exp(-logit)))
 
 
 def max_screen_hours(sleep_hours):
-    """The day has 24 hours: if you sleep x hours, the screen time can be at most 24 - x."""
     return float(min(18.0, 24.0 - sleep_hours))
 
 
 def explain_risk(art, inputs, n_background=100):
-    """SHAP values for the risk of high stress (in percentage points).
-    Returns (Series: feature -> contribution in pp, base value in %).
-    The base value is the mean risk in the background sample; base + sum of contributions = the risk.
-    Needs the package shap (python -m pip install shap)."""
     import shap
 
-    feats = list(art["clf"]["features"])   # SHAP explains the classifier, so it shows ITS features
-    # background = a sample of real people: SHAP compares the user with them
+    feats = list(art["clf"]["features"])  
     background = art["data"][feats].sample(min(n_background, len(art["data"])), random_state=0)
 
     def risk_fn(X):
@@ -129,12 +120,10 @@ def explain_risk(art, inputs, n_background=100):
 
 
 def scale_usage(inputs, new_hours):
-    """Changes screen time and scales unlocks, notifications and social media with it.
-    Assumption: 'the same habits, only less (or more) time', so the scenario stays consistent."""
     old_h = max(float(inputs["device_hours_per_day"]), 0.5)
     new_h = max(float(new_hours), 0.5)
     factor = new_h / old_h                 # for example 8 h -> 6 h gives 0.75
-    new = dict(inputs)                     # a copy
+    new = dict(inputs)                    
     new["device_hours_per_day"] = new_h
     for k in ("phone_unlocks", "notifications_per_day", "social_media_mins"):
         new[k] = new[k] * factor
@@ -151,7 +140,6 @@ def what_if(art, inputs, hours_delta=0.0, sleep_delta=0.0):
 
 
 def risk_curve(art, inputs, hours_grid=None):
-    """Risk of high stress for a grid of screen-time values (other habits scaled with it)."""
     if hours_grid is None:
         # screen time cannot be more than 24 h - sleep
         hours_grid = np.arange(1.0, max_screen_hours(inputs["sleep_hours"]) + 0.01, 0.25)
@@ -164,8 +152,6 @@ def consistency_warnings(art, inputs):
     df = art["data"]
     h = max(float(inputs["device_hours_per_day"]), 0.1)
     warns = []
-    # intensity of use per hour of screen time: the typical range is from the 1st to the 99th percentile
-    # of the data; a value outside it is something the model has hardly seen
     ref = {
         "unlocks per hour": (df["phone_unlocks"] / df["device_hours_per_day"], inputs["phone_unlocks"] / h),
         "notifications per hour": (df["notifications_per_day"] / df["device_hours_per_day"],
