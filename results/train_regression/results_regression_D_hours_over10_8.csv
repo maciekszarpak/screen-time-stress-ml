@@ -1,0 +1,5 @@
+model,test_r2,test_r2_std,test_mae,test_mae_std,baseline_mae_mean
+LinearRegression,0.1633,0.0196,2.6634,0.0581,3.0391
+XGBoost,0.1493,0.0188,2.6736,0.0555,3.0391
+RandomForest,0.1408,0.0157,2.6867,0.0487,3.0391
+DecisionTree,0.1315,0.025,2.703,0.0607,3.0391

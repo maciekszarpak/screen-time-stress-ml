@@ -1,0 +1,132 @@
+Rows: 3500 Columns: 24
+Duplicated rows: 0
+
+id                            int64
+age                           int64
+gender                          str
+region                          str
+income_level                    str
+education_level                 str
+daily_role                      str
+device_hours_per_day        float64
+phone_unlocks                 int64
+notifications_per_day         int64
+social_media_mins             int64
+study_mins                    int64
+physical_activity_days      float64
+sleep_hours                 float64
+sleep_quality               float64
+anxiety_score               float64
+depression_score            float64
+stress_level                float64
+happiness_score             float64
+focus_score                 float64
+high_risk_flag                int64
+device_type                     str
+productivity_score          float64
+digital_dependence_score    float64
+dtype: object
+
+Numeric columns: ['age', 'device_hours_per_day', 'phone_unlocks', 'notifications_per_day', 'social_media_mins', 'study_mins', 'physical_activity_days', 'sleep_hours', 'sleep_quality', 'anxiety_score', 'depression_score', 'stress_level', 'happiness_score', 'focus_score', 'productivity_score', 'digital_dependence_score']
+Categorical columns: ['gender', 'region', 'income_level', 'education_level', 'daily_role', 'high_risk_flag', 'device_type']
+
+Missing values: none
+
+Additional checks:
+  id unique: True
+  Duplicates ignoring id: 0
+   gender - spaces: 0 categories: 2 after normalisation: 2
+   region - spaces: 0 categories: 6 after normalisation: 6
+   income_level - spaces: 0 categories: 4 after normalisation: 4
+   education_level - spaces: 0 categories: 4 after normalisation: 4
+   daily_role - spaces: 0 categories: 5 after normalisation: 5
+   device_type - spaces: 0 categories: 4 after normalisation: 4
+
+Value ranges of numeric columns:
+                           count    mean     std    min     1%     25%     50%     75%      99%      max  skew  n_zeros
+age                       3500.0   28.08    9.35  13.00  13.00   21.00   27.00   34.00    50.00    50.00  0.48        0
+device_hours_per_day      3500.0    7.32    3.24   0.28   1.87    4.87    6.76    9.15    15.54    17.16  0.72        0
+phone_unlocks             3500.0  147.11   67.77   9.00  34.99   96.00  136.00  187.00   314.01   374.00  0.66        0
+notifications_per_day     3500.0  335.12  239.68  22.00  52.00  170.00  268.00  434.00  1199.00  1211.00  1.63        0
+social_media_mins         3500.0  159.36  132.75   0.00   6.00   68.00  119.00  204.00   605.02   631.00  1.61       23
+study_mins                3500.0  108.12   79.80   0.00   0.00   42.00  102.00  163.00   308.01   418.00  0.49      446
+physical_activity_days    3500.0    3.35    1.88   0.00   0.00    2.00    3.00    5.00     7.00     7.00  0.07      261
+sleep_hours               3500.0    7.25    1.29   3.00   4.14    6.41    7.29    8.16    10.05    11.00 -0.18        0
+sleep_quality             3500.0    2.71    1.10   1.00   1.00    1.92    2.91    3.28     5.00     5.00  0.03        0
+anxiety_score             3500.0    7.18    5.04   0.00   0.00    4.00    6.00    8.85    24.27    27.15  1.56       74
+depression_score          3500.0    8.83    5.74   0.00   0.00    4.00    8.00   13.00    23.00    27.00  0.48      255
+stress_level              3500.0    5.08    3.40   1.00   1.00    1.34    4.81    8.79    10.00    10.00  0.21        0
+happiness_score           3500.0    6.42    3.02   0.00   0.00    4.00    7.50    8.90    10.00    10.00 -0.70       86
+focus_score               3500.0   41.60   23.76   0.00   0.00   24.75   44.00   59.00    87.00   100.00 -0.24      371
+productivity_score        3500.0   65.30    9.66  33.00  42.99   59.00   65.30   71.00    88.00    95.00 -0.01        0
+digital_dependence_score  3500.0   36.68   14.12   5.60  11.80   26.20   35.30   45.10    73.20    89.20  0.64        0
+
+Values outside possible range:
+  age [ 13 - 100 ] -> 0 rows
+  device_hours_per_day [ 0 - 24 ] -> 0 rows
+  sleep_hours [ 0 - 24 ] -> 0 rows
+  social_media_mins [ 0 - 1440 ] -> 0 rows
+  study_mins [ 0 - 1440 ] -> 0 rows
+  physical_activity_days [ 0 - 7 ] -> 0 rows
+
+Inconsistencies in data:
+  sleep + screen time > 24h: 1
+  sleep + screen time + study > 24h: 35
+  social media time > screen time: 331
+
+gender
+gender
+Female    1835
+Male      1665
+Name: count, dtype: int64
+
+region
+region
+Europe           797
+Asia             739
+North America    622
+Africa           578
+South America    425
+Middle East      339
+Name: count, dtype: int64
+
+income_level
+income_level
+Low          1139
+Lower-Mid    1044
+Upper-Mid     842
+High          475
+Name: count, dtype: int64
+
+education_level
+education_level
+Bachelor       1573
+High School    1103
+Master          652
+PhD             172
+Name: count, dtype: int64
+
+daily_role
+daily_role
+Full-time Employee    1429
+Student                905
+Part-time/Shift        659
+Unemployed_Looking     358
+Caregiver/Home         149
+Name: count, dtype: int64
+
+high_risk_flag
+high_risk_flag
+0    2795
+1     705
+Name: count, dtype: int64
+
+device_type
+device_type
+Android    903
+Tablet     888
+Laptop     886
+iPhone     823
+Name: count, dtype: int64
+
+Figures and tables saved in: results/eda_initial

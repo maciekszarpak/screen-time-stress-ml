@@ -1,0 +1,5 @@
+model,cv_r2_mean,cv_r2_std,cv_mae_mean,cv_mae_std
+LinearRegression,0.1626,0.0218,2.6565,0.0362
+RandomForest,0.1449,0.0232,2.667,0.0511
+XGBoost,0.144,0.0203,2.6759,0.0431
+DecisionTree,0.1335,0.0326,2.6889,0.0559
