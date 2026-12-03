@@ -88,7 +88,7 @@ python src/clean_and_features.py     # 2. cleaning + features -> data/processed/
 python src/eda_main.py               # 3. exploratory analysis and plots
 python src/train_regression.py       # 4. regression: comparison + selected model
 python src/train_binary.py           # 5. classification: comparison + selected model
-python test/test_dashboard_logic.py  # 6. tests (the models must exist)
+python test/test_dashboard_logic.py  # 6. tests
 python -m streamlit run dashboard/app.py   # 7. dashboard
 ```
 
@@ -116,32 +116,36 @@ Random seeds are fixed (42 for the main split), so the results can be reproduced
 
 ## 5. Results
 
-*(the numbers below come from the scripts; update them after your own run)*
+*(the numbers come from `results/train_binary/` and `results/train_regression/`, mean +/- standard deviation over 10 random splits)*
 
-**Classification: high stress (ROC-AUC, mean +/- std over 10 splits)**
+**Classification: high stress (set D (7))**
 
-| Model | Set D (7) |
-|---|---|
-| Logistic Regression | **0.690 +/- 0.020** |
-| XGBoost | 0.684 +/- 0.022 |
-| Random Forest | 0.682 +/- 0.023 |
-| Decision Tree | 0.676 +/- 0.018 |
+| Model | ROC-AUC | F1 (high) | Recall (high) | Accuracy |
+|---|---|---|---|---|
+| Logistic Regression | **0.690 +/- 0.020** | 0.527 | 0.540 | 0.680 |
+| XGBoost | 0.684 +/- 0.022 | 0.434 | 0.324 | 0.722 |
+| Random Forest | 0.682 +/- 0.023 | 0.512 | 0.482 | 0.697 |
+| Decision Tree | 0.676 +/- 0.018 | 0.500 | 0.448 | 0.705 |
 
-The sets with 5, 6, 7 and 8 features give ROC-AUC between 0.686 and 0.692, which is within the noise. The reference set with psychological scores reaches about 0.86.
+ROC-AUC is the main metric. F1, recall and accuracy depend on the 0.5 threshold; the baseline accuracy of "nobody has high stress" is 0.67, so accuracy alone says little (XGBoost has the highest accuracy, but finds only about a third of the high-stress people, because it is trained without class weights).
+
+With logistic regression the sets with 5, 6, 7 and 8 features give ROC-AUC between 0.686 and 0.692, which is within the noise. The reference set with psychological scores reaches about 0.86 (an upper bound, not a usable model: the scores are consequences of stress).
 
 **Regression: stress level 1-10 (set D + hours_over10)**
 
 | Model | R² | MAE |
 |---|---|---|
-| Linear Regression | **about 0.16** | **about 2.7** (baseline: 3.0-3.1) |
-| XGBoost | about 0.15 | about 2.7 |
-| Random Forest | about 0.14 | about 2.7 |
-| Decision Tree | about 0.13 | about 2.7 |
+| Linear Regression | **0.163 +/- 0.020** | **2.66 +/- 0.06** |
+| XGBoost | 0.149 +/- 0.019 | 2.67 +/- 0.06 |
+| Random Forest | 0.141 +/- 0.016 | 2.69 +/- 0.05 |
+| Decision Tree | 0.132 +/- 0.025 | 2.70 +/- 0.06 |
+
+The baseline "always predict the mean stress" has MAE = 3.04, so the best model reduces the typical error by about 0.4 points on the 1-10 scale. The 5-fold cross validation of the final set is in `results/train_regression/cv5_regression_D_hours_over10_8.csv`.
 
 **Main findings (associations in a synthetic dataset)**
 - Stress is almost flat up to about 8 h of screen time and rises clearly above 10 h.
 - Short sleep (under 6 h) is associated with higher stress; the effect flattens after about 8 h.
-- Notifications and sleep are the most important features after the ablation test; social media time alone is hardly related to stress.
+- Social media time alone is hardly related to stress (see `results/eda_plots/correlations_with_stress.csv`).
 - The models are weak: they explain only about 16% of the variation in stress and separate the high-stress group moderately (ROC-AUC about 0.69). They should be read as a hypothesis, not as proof.
 
 
@@ -151,7 +155,7 @@ The dashboard (`dashboard/app.py`) has five tabs:
 
 1. **Prediction**: risk of high stress (gauge), estimated stress level with the typical error, SHAP contributions of the features, and the user's position relative to the dataset.
 2. **Risk curve and what-if**: how the risk changes with screen time (the other habits are scaled together with it) and a what-if scenario (less screen time, more sleep).
-3. **Recommendations**: rules based on patterns in the data (plain rules, not a machine learning model).
+3. **Recommendations**: rules based on patterns in the data.
 4. **Data and patterns**: correlations with stress and the scatter plot of screen time against stress.
 5. **About the model**: the models used, the comparison tables of the feature sets and the limitations.
 
