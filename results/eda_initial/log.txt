@@ -129,4 +129,11 @@ Laptop     886
 iPhone     823
 Name: count, dtype: int64
 
+Share of high_risk_flag = 1 by stress bin:
+ stress_level
+(0, 2]     11.6
+(2, 4]     10.6
+(4, 6]     12.0
+(6, 8]     16.3
+(8, 10]    40.5
 Figures and tables saved in: results/eda_initial

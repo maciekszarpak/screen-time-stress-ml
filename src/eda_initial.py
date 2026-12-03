@@ -165,4 +165,31 @@ plt.tight_layout()
 plt.savefig(OUT_DIR + "/iqr_boxplots.png", dpi=200)
 plt.close()
 
+fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+
+# a) distribution of stress in the two groups of the flag
+sns.boxplot(x="high_risk_flag", y="stress_level", data=df, ax=axes[0])
+axes[0].set_title("stress_level by high_risk_flag")
+
+# b) share of flag = 1 in stress bins
+share = df.groupby(pd.cut(df["stress_level"], [0, 2, 4, 6, 8, 10]), observed=True)["high_risk_flag"].mean()
+axes[1].bar(range(len(share)), share.values * 100, color="tab:orange")
+axes[1].set_xticks(range(len(share)))
+axes[1].set_xticklabels([str(i) for i in share.index])
+axes[1].set_xlabel("stress_level")
+axes[1].set_ylabel("% with high_risk_flag = 1")
+axes[1].set_title("share of high_risk_flag = 1 by stress")
+
+# c) Spearman correlation of the flag with the numeric variables
+corr_flag = df[numeric_cols + ["high_risk_flag"]].corr(method="spearman")["high_risk_flag"].drop("high_risk_flag").sort_values()
+axes[2].barh(corr_flag.index, corr_flag.values,
+             color=["tab:red" if v > 0 else "tab:blue" for v in corr_flag.values])
+axes[2].axvline(0, color="black", linewidth=0.8)
+axes[2].set_title("Spearman correlation with high_risk_flag")
+
+plt.tight_layout()
+plt.savefig(OUT_DIR + "/high_risk_flag_check.png", dpi=120)
+plt.close()
+print("Share of high_risk_flag = 1 by stress bin:\n", (share * 100).round(1).to_string())
+
 print("Figures and tables saved in:", OUT_DIR)
