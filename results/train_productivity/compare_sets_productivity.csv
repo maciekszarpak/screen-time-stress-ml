@@ -1,0 +1,25 @@
+set,n_features,model,r2_mean,r2_std,mae_mean,baseline_mae_mean,above_zero,useful
+A: screen and phone (4),4,LinearRegression,0.0063,0.0075,7.4569,7.4389,True,False
+A: screen and phone (4),4,DecisionTree,-0.0165,0.0129,7.5738,7.4389,False,False
+A: screen and phone (4),4,RandomForest,-0.0358,0.0148,7.6817,7.4389,False,False
+A: screen and phone (4),4,XGBoost,-0.013,0.0072,7.5707,7.4389,False,False
+A + sleep (5),5,LinearRegression,0.0063,0.007,7.458,7.4389,True,False
+A + sleep (5),5,DecisionTree,-0.0269,0.0188,7.5917,7.4389,False,False
+A + sleep (5),5,RandomForest,-0.0244,0.0136,7.6206,7.4389,False,False
+A + sleep (5),5,XGBoost,-0.0122,0.0084,7.5585,7.4389,False,False
+D (7),7,LinearRegression,0.0077,0.0064,7.4586,7.4389,True,False
+D (7),7,DecisionTree,-0.0269,0.0188,7.5934,7.4389,False,False
+D (7),7,RandomForest,-0.021,0.0123,7.6038,7.4389,False,False
+D (7),7,XGBoost,-0.0135,0.0083,7.568,7.4389,False,False
+D + hours_over10 (8),8,LinearRegression,0.01,0.0076,7.4485,7.4389,True,False
+D + hours_over10 (8),8,DecisionTree,-0.0269,0.0188,7.5934,7.4389,False,False
+D + hours_over10 (8),8,RandomForest,-0.0211,0.0123,7.604,7.4389,False,False
+D + hours_over10 (8),8,XGBoost,-0.0135,0.0087,7.5742,7.4389,False,False
+"B: broad behaviour (12, reference)",12,LinearRegression,0.0118,0.0053,7.4371,7.4389,True,False
+"B: broad behaviour (12, reference)",12,DecisionTree,-0.0289,0.0199,7.6117,7.4389,False,False
+"B: broad behaviour (12, reference)",12,RandomForest,-0.0176,0.0086,7.6067,7.4389,False,False
+"B: broad behaviour (12, reference)",12,XGBoost,-0.008,0.0096,7.5514,7.4389,False,False
+"C: B + psychological (17, reference)",17,LinearRegression,0.0403,0.0088,7.3549,7.4389,True,True
+"C: B + psychological (17, reference)",17,DecisionTree,-0.0296,0.0274,7.6153,7.4389,False,False
+"C: B + psychological (17, reference)",17,RandomForest,0.0074,0.0114,7.5029,7.4389,True,False
+"C: B + psychological (17, reference)",17,XGBoost,0.012,0.0126,7.4643,7.4389,True,False

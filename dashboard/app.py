@@ -15,7 +15,7 @@ def get_artifacts():
     return L.load_artifacts()
 
 
-# if a model file is missing, show a readable message (it says which script to run) instead of a long error
+# if a model file is missing, show a readable message instead of a long error
 try:
     art = get_artifacts()
 except FileNotFoundError as e:
@@ -24,7 +24,6 @@ except FileNotFoundError as e:
 
 
 # cache_data: SHAP is slow, so the result is remembered for the same answers of the user
-# (the inputs are passed as a tuple, because the cache needs a hashable argument)
 @st.cache_data(show_spinner="Computing SHAP values...")
 def get_shap(inputs_tuple):
     return L.explain_risk(art, dict(inputs_tuple))

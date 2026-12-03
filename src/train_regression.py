@@ -15,14 +15,14 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
-from xgboost import XGBRegressor  # a separate package (python -m pip install xgboost)
+from xgboost import XGBRegressor
 from sklearn.metrics import r2_score, mean_absolute_error
 
 warnings.filterwarnings("ignore")
 
 DATA_PATH = "data/processed/data_clean_features.csv"
 OUT_DIR = "results/train_regression"      # comparison tables and plots
-FINAL_DIR = "results/final_models"        # only the two final models (regression + binary)
+FINAL_DIR = "results/final_models"        # only the two final models
 FINAL_MODEL = "stress_regression.joblib"
 TARGET = "stress_level"
 N_SPLITS = 10       
@@ -39,7 +39,6 @@ B = A + ["study_mins", "physical_activity_days", "sleep_hours", "sleep_quality",
          "social_share", "digital_load_index", "short_sleep_flag", "over_10h_screen_flag"]
 C = B + ["anxiety_score", "depression_score", "happiness_score", "focus_score", "digital_dependence_score"]
 
-# name -> (features, deployable?)
 candidate_sets = {
     "A: screen and phone (4)":           (A, True),
     "A + sleep (5)":                     (A + ["sleep_hours"], True),
@@ -58,7 +57,6 @@ print()
 
 
 def make_models():
-    """Fresh (untrained) models."""
     return {
         "LinearRegression": make_pipeline(StandardScaler(), LinearRegression()),
         "DecisionTree": DecisionTreeRegressor(max_depth=5, min_samples_leaf=20, random_state=0),
@@ -68,15 +66,14 @@ def make_models():
     }
 
 
-# the same splits for every set and model; the first one is the main split (seed 42), the others use seeds 1, 2, ...
+# the same splits for every set and model; the first one is the main split
 seeds = [MAIN_SEED] + list(range(1, N_SPLITS))
 splits = [train_test_split(df.index, test_size=0.2, random_state=s) for s in seeds]
 
 # 1. every set x every model on all splits
-scores = {}   # (set, model, metric) -> list of N_SPLITS values
+scores = {} 
 for set_name, (cols, _) in candidate_sets.items():
     for tr, te in splits:
-        # baseline = always predict the mean stress of the training part (R2 = 0 by definition)
         baseline_mae = mean_absolute_error(y[te], np.full(len(te), y[tr].mean()))
         for model_name, model in make_models().items():
             model.fit(df.loc[tr, cols], y[tr])
@@ -109,7 +106,7 @@ else:
     equal = None
     chosen = best
 table["chosen"] = (table["set"] == chosen["set"]) & (table["model"] == chosen["model"])
-# label for the file names = the name of the chosen set without special characters: "D (7)" -> "D_7"
+# label for the file names
 FILE_LABEL = re.sub(r"[^A-Za-z0-9]+", "_", chosen["set"]).strip("_")
 table.round(4).to_csv(f"{OUT_DIR}/compare_sets_regression.csv", index=False)
 
@@ -168,7 +165,7 @@ plt.savefig(f"{OUT_DIR}/pred_vs_actual_{FILE_LABEL}.png", dpi=120)
 plt.close()
 
 
-# the final model goes to its own folder, together with the list of features (the dashboard needs the order)
+# the final model goes to its own folder, together with the list of features
 joblib.dump({"model": model, "features": features, "name": chosen["model"], "feature_set": chosen["set"]},
             f"{FINAL_DIR}/{FINAL_MODEL}")
 print("Features of the saved model:", features)
@@ -176,7 +173,7 @@ print(f"Saved in {OUT_DIR}: results_regression_{FILE_LABEL}.csv, pred_vs_actual_
       f"compare_sets_regression.csv, compare_sets_regression_heatmap.png")
 print(f"Final model: {FINAL_DIR}/{FINAL_MODEL}")
 
-# 6. extra check: 5-fold cross validation, ONLY for the set CV_SET (D + hours_over10)
+# 6. extra check: 5-fold cross validation
 cv_cols = candidate_sets[CV_SET][0]
 kfold = KFold(n_splits=CV_FOLDS, shuffle=True, random_state=MAIN_SEED)
 cv_rows = []
