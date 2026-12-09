@@ -4,7 +4,7 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg") 
+matplotlib.use("Agg")  # save figures to files, do not open windows
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy import stats
@@ -27,7 +27,7 @@ def save(name):
 
 
 def mean_by_bins(x, y, bins, labels=None):
-    # mean of y in the bins of x, with the standard error 
+    # mean of y in the bins of x, with the standard error (for the error bars)
     groups = df.groupby(pd.cut(df[x], bins, labels=labels), observed=True)[y]
     out = groups.agg(["mean", "std", "size"])
     out["se"] = out["std"] / np.sqrt(out["size"])
@@ -43,9 +43,12 @@ axes[1].set_title("productivity_score")
 save("01_targets_distribution")
 
 # 2. screen time vs stress
-# 2a. mean stress in screen time bins
+# 2a. mean stress in screen time bins (error bars = standard error)
 bins = [0, 2, 4, 6, 8, 10, 12, 14, 24]
 res = mean_by_bins("device_hours_per_day", "stress_level", bins)
+print("Mean stress by screen time (hours per day):")
+print(res[["mean", "se", "size"]].round(2).to_string())
+print()
 plt.figure(figsize=(9, 5))
 plt.bar(range(len(res)), res["mean"], yerr=res["se"], capsize=4)
 plt.xticks(range(len(res)), [str(i) for i in res.index], rotation=30)
@@ -73,6 +76,14 @@ sns.boxplot(x="over_10h_screen_flag", y="stress_level", data=df)
 plt.title("Stress: screen time <= 10 h (0) vs > 10 h (1)")
 save("02c_box_over_10h_flag")
 
+print("Mean stress by flag (cleaned data):")
+for flag in ["over_10h_screen_flag", "short_sleep_flag"]:
+    g = df.groupby(flag)["stress_level"].agg(["mean", "median", "size"]).round(2)
+    g["share_%"] = (g["size"] / len(df) * 100).round(1)
+    print(flag)
+    print(g.to_string())
+    print()
+
 # 3. sleep vs stress
 res = mean_by_bins("sleep_hours", "stress_level", [0, 5, 6, 7, 8, 9, 10, 12])
 plt.figure(figsize=(9, 5))
@@ -85,26 +96,20 @@ plt.ylabel("mean stress")
 plt.title("Mean stress by sleep time (decreases, flattens above 8-9 h)")
 save("03a_stress_by_sleep")
 
-# 3a2. stress for the short sleep flag
-plt.figure(figsize=(6, 5))
-sns.boxplot(x="short_sleep_flag", y="stress_level", data=df)
-plt.title("Stress: sleep >= 6 h (0) vs < 6 h (1)")
-save("03a2_box_short_sleep_flag")
-
-# 3b. sleep and screen time together
+# 3b. sleep and screen time together: mean stress in a grid
 screen_bins = pd.cut(df["device_hours_per_day"], [0, 4, 6, 8, 10, 12, 24])
 sleep_bins = pd.cut(df["sleep_hours"], [0, 5, 6, 7, 8, 9, 12])
 pivot = df.pivot_table(values="stress_level", index=sleep_bins, columns=screen_bins,
                        aggfunc="mean", observed=True)
 counts = df.pivot_table(values="stress_level", index=sleep_bins, columns=screen_bins,
                         aggfunc="size", observed=True)
-MIN_N = 10  # cells with fewer people are hidden
+MIN_N = 10  # cells with fewer people are hidden (a mean of 1-2 people is just noise)
 pivot = pivot.where(counts >= MIN_N)
 plt.figure(figsize=(9, 6))
 sns.heatmap(pivot, annot=True, fmt=".1f", cmap="YlOrRd")
 plt.xlabel("screen time (hours per day)")
 plt.ylabel("sleep (hours)")
-plt.title(f"Mean stress: sleep x screen time")
+plt.title(f"Mean stress: sleep x screen time (empty = fewer than {MIN_N} people)")
 save("03b_heatmap_sleep_screen")
 
 # 4. productivity (a negative result is also a result)
@@ -150,9 +155,7 @@ plt.title("What goes with stress (correlation is not causation)")
 save("05b_correlations_with_stress")
 
 # 6. new features
-# social_share, digital_load_index and hours_over10 are created in clean_and_features.py
-# hours_over10 = hours of screen time above 10 h (0 for 10 h or less)
-fig, axes = plt.subplots(1, 4, figsize=(21, 4.5))
+fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
 axes[0].scatter(df["social_share"], df["stress_level"], alpha=0.15, s=8)
 axes[0].set_title("social_share vs stress (%.3f)" %
                   df["social_share"].corr(df["stress_level"], method="spearman"))
@@ -162,23 +165,9 @@ axes[1].set_title("digital_load_index vs stress (%.3f)" %
 axes[2].scatter(df["device_hours_per_day"], df["stress_level"], alpha=0.15, s=8)
 axes[2].set_title("device_hours_per_day vs stress (%.3f)" %
                   df["device_hours_per_day"].corr(df["stress_level"], method="spearman"))
-# most points have hours_over10 = 0, so the interesting part is the people above 10 h
-axes[3].scatter(df["hours_over10"], df["stress_level"], alpha=0.15, s=8)
-axes[3].set_title("hours_over10 vs stress (%.3f)" %
-                  df["hours_over10"].corr(df["stress_level"], method="spearman"))
 for ax in axes:
     ax.set_ylabel("stress_level")
 save("06_new_features_vs_stress")
-
-# 6b. hours_over10 only for the people above 10 h
-over = df[df["hours_over10"] > 0]
-plt.figure(figsize=(8, 5))
-plt.scatter(over["hours_over10"], over["stress_level"], alpha=0.3, s=12)
-plt.xlabel("hours above 10 h of screen time")
-plt.ylabel("stress_level")
-plt.title("Stress among people with more than 10 h (n=%d, Spearman = %.3f)" %
-          (len(over), over["hours_over10"].corr(over["stress_level"], method="spearman")))
-save("06b_hours_over10_above_threshold")
 
 # 7. categorical groups
 cat_cols = [c for c in ["gender", "device_type", "daily_role", "education_level",

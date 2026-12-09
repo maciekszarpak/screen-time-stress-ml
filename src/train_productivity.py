@@ -4,7 +4,7 @@ import warnings
 import numpy as np
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg") 
+matplotlib.use("Agg")  
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.model_selection import train_test_split
@@ -13,7 +13,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LinearRegression
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
-from xgboost import XGBRegressor 
+from xgboost import XGBRegressor  
 from sklearn.metrics import r2_score, mean_absolute_error
 
 warnings.filterwarnings("ignore")
@@ -21,12 +21,12 @@ warnings.filterwarnings("ignore")
 DATA_PATH = "data/processed/data_clean_features.csv"
 OUT_DIR = "results/train_productivity"
 TARGET = "productivity_score"
-N_SPLITS = 10 
-MAIN_SEED = 42
-MIN_R2 = 0.02        # a model that explains less than 2% of the variance is not practically useful
+N_SPLITS = 10        
+MAIN_SEED = 42       
+MIN_R2 = 0.02      
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# feature sets; B and C are only references
+#  feature sets; B and C are only references
 A = ["device_hours_per_day", "phone_unlocks", "notifications_per_day", "social_media_mins"]
 B = A + ["study_mins", "physical_activity_days", "sleep_hours", "sleep_quality",
          "social_share", "digital_load_index", "short_sleep_flag", "over_10h_screen_flag"]
@@ -34,10 +34,11 @@ C = B + ["anxiety_score", "depression_score", "happiness_score", "focus_score", 
 candidate_sets = {
     "A: screen and phone (4)":              A,
     "A + sleep (5)":                        A + ["sleep_hours"],
+    "A + sleep + activity (6)":             A + ["sleep_hours", "physical_activity_days"],
     "D (7)":                                A + ["over_10h_screen_flag", "sleep_hours", "physical_activity_days"],
     "D + hours_over10 (8)":                 A + ["over_10h_screen_flag", "hours_over10", "sleep_hours",
                                                  "physical_activity_days"],
-    "B: broad behaviour (12, reference)":   B,
+    "B: broad behaviour (12, True)":   B,
     "C: B + psychological (17, reference)": C,
 }
 
@@ -62,7 +63,8 @@ def make_models():
 seeds = [MAIN_SEED] + list(range(1, N_SPLITS))
 splits = [train_test_split(df.index, test_size=0.2, random_state=s) for s in seeds]
 
-scores = {}   
+# every set x every model on all splits
+scores = {} 
 for set_name, cols in candidate_sets.items():
     for tr, te in splits:
         baseline_mae = mean_absolute_error(y[te], np.full(len(te), y[tr].mean()))
@@ -78,15 +80,15 @@ rows = []
 for set_name, cols in candidate_sets.items():
     for model_name in make_models():
         r2 = np.array(scores[(set_name, model_name, "r2")])
-        se = r2.std() / np.sqrt(N_SPLITS)    
+        se = r2.std() / np.sqrt(N_SPLITS)    # standard error of the mean R2
         mae = np.mean(scores[(set_name, model_name, "mae")])
         base = np.mean(scores[(set_name, model_name, "baseline_mae")])
         rows.append({
             "set": set_name, "n_features": len(cols), "model": model_name,
             "r2_mean": r2.mean(), "r2_std": r2.std(),
             "mae_mean": mae, "baseline_mae_mean": base,
-            "above_zero": bool(r2.mean() - se > 0),                                  
-            "useful": bool(r2.mean() - se > 0 and r2.mean() >= MIN_R2 and mae < base), 
+            "above_zero": bool(r2.mean() - se > 0),                                   # statistically above zero
+            "useful": bool(r2.mean() - se > 0 and r2.mean() >= MIN_R2 and mae < base),  # and practically useful
         })
 table = pd.DataFrame(rows)
 table.round(4).to_csv(f"{OUT_DIR}/compare_sets_productivity.csv", index=False)

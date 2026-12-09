@@ -46,7 +46,7 @@ candidate_sets = {
     "D (7)":                             (A + ["over_10h_screen_flag", "sleep_hours", "physical_activity_days"], True),
     "D + hours_over10 (8)":              (A + ["over_10h_screen_flag", "hours_over10", "sleep_hours",
                                                "physical_activity_days"], True),
-    "B: broad behaviour (12, reference)": (B, False),
+    "B: broad behaviour (12)": (B, True),
     "C: B + psychological (17, reference)": (C, False),
 }
 
@@ -139,7 +139,7 @@ features = candidate_sets[chosen["set"]][0]
 own = table[table["set"] == chosen["set"]].sort_values("r2_mean", ascending=False)
 out = own.rename(columns={"r2_mean": "test_r2", "r2_std": "test_r2_std", "mae_mean": "test_mae",
                           "mae_std": "test_mae_std"})
-out[["model", "test_r2", "test_r2_std", "test_mae", "test_mae_std", "baseline_mae_mean"]].round(4).to_csv(
+out[["set", "model", "test_r2", "test_r2_std", "test_mae", "test_mae_std", "baseline_mae_mean"]].round(4).to_csv(
     f"{OUT_DIR}/results_regression_{FILE_LABEL}.csv", index=False)
 print(f"Metrics of all models on the chosen set ({chosen['set']}):")
 print(f"{'model':20s} {'R2':>16s} {'MAE':>16s}")

@@ -126,8 +126,7 @@ with tab_pred:
                             xaxis_title="percentage points of risk", height=400)
         st.plotly_chart(figsh, width="stretch")
         st.caption("SHAP shows how much each feature moves your risk up (red) or down (blue) compared with the "
-                   "average person. The flag 'screen time above 10 h' is computed from the number you typed, so its "
-                   "effect partly overlaps with screen time itself.")
+                   "average person. The risk model does not use physical activity, so it does not appear here.")
     except ImportError:
         st.info("SHAP is not installed. Run  python -m pip install shap  and restart the dashboard.")
 
@@ -169,8 +168,8 @@ with tab_curve:
                        range=[0, 100]), height=400)
     st.plotly_chart(figc, width="stretch")
     st.caption("Your other habits are scaled together with screen time (more time on screens means "
-               "proportionally more unlocks, notifications and social media). The step at 10 h comes from "
-               "the real pattern in the data.")
+               "proportionally more unlocks, notifications and social media). The dashed line marks the 10 h "
+               "threshold found in the data analysis; the risk model has no step there, so the curve is smooth.")
 
     st.subheader("What if you change your habits?")
     c1, c2 = st.columns(2)
@@ -244,6 +243,8 @@ with tab_model:
 **Limitations**
 - The regression model explains about 16% of the variation in stress, and the risk model separates the groups
   moderately (ROC-AUC about 0.69). It is a rough tool, not a precise one.
+- The risk model uses screen time, unlocks, notifications, social media and sleep. Physical activity is used only
+  by the stress estimate.
 - The relations are correlational: it is not known whether screens raise stress, or stressed people use screens more.
 - Sleep quality, study time and the derived features (digital load index, social share, short sleep flag) are not inputs: they added
   nothing to the model and made its interpretation misleading.

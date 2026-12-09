@@ -1,3 +1,5 @@
+import re
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -22,24 +24,20 @@ HOUR_LABELS = ["0-2 h", "2-4 h", "4-6 h", "6-8 h", "8-10 h", "10-12 h", "12-14 h
 
 
 # loading
-def _label(folder, txt_name, prefix, default):
-    f = folder / txt_name
-    if f.exists():
-        return f.read_text().strip()
-    found = sorted(folder.glob(f"{prefix}_*.csv"))
-    if len(found) == 1:
-        return found[0].stem[len(prefix) + 1:]
-    return default
+@lru_cache(maxsize=None)
+def _label(model_file):
+    feature_set = joblib.load(model_file)["feature_set"]
+    return re.sub(r"[^A-Za-z0-9]+", "_", feature_set).strip("_")
 
 
 def binary_label():
-    """Label of the classifier's feature set (written by train_binary.py)."""
-    return _label(CLASS_DIR, "selected_binary.txt", "results_binary", "D_7")
+    """Label of the classifier's feature set (stored in the saved model)."""
+    return _label(CLASS_MODEL_FILE)
 
 
 def regression_label():
-    """Label of the regression's feature set (written by train_regression_select.py)."""
-    return _label(REG_DIR, "selected_regression.txt", "results_regression", "D_hours_over10_8")
+    """Label of the regression's feature set (stored in the saved model)."""
+    return _label(REG_MODEL_FILE)
 
 
 def _model_path(task):
@@ -60,13 +58,14 @@ def load_artifacts():
     clf = joblib.load(clf_file)
     data = pd.read_csv(DATA_FILE)
 
-    mae = 2.7 
     res_file = REG_DIR / f"results_regression_{regression_label()}.csv"
-    if res_file.exists():
-        res = pd.read_csv(res_file)
-        row = res[res["model"] == reg["name"]]
-        if len(row):
-            mae = float(row["test_mae"].iloc[0])
+    if not res_file.exists():
+        raise FileNotFoundError(f"Missing file: {res_file.relative_to(ROOT)}. Run src/train_regression.py first.")
+    res = pd.read_csv(res_file)
+    row = res[res["model"] == reg["name"]]
+    if row.empty:
+        raise ValueError(f"Model {reg['name']} is not in {res_file.name}")
+    mae = float(row["test_mae"].iloc[0])
     return {"reg": reg, "clf": clf, "data": data, "mae": mae}
 
 
@@ -235,7 +234,7 @@ def recommendations(art, inputs):
         out.append({"level": "high", "title": "Short sleep",
                     "text": (f"You sleep about {sleep:.1f} h. In the data, people sleeping under {SLEEP_THRESHOLD} h "
                              f"have mean stress {short:.1f}, and people sleeping 7 h or more {enough:.1f}. "
-                             f"Sleep is the second strongest factor after screen time.")})
+                             f"Sleep has the strongest correlation with stress among the measured habits.")})
     elif sleep < 7:
         out.append({"level": "medium", "title": "Sleep slightly below 7 hours",
                     "text": (f"You sleep about {sleep:.1f} h. Stress in the data keeps falling up to about 8 h of "

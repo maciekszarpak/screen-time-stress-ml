@@ -23,17 +23,44 @@ df = pd.read_csv(DATA_PATH)
 rows_start = len(df)
 print("Rows at start:", rows_start)
 
-# 1. duplicates and NaN (safety check, there are none in this dataset)
+# 1. duplicates and NaN 
 df = df.drop_duplicates()
 df = df.dropna()
 print("Rows after removing duplicates and NaN:", len(df))
 print()
 
 # 2. rows removed by the conditions
+# counts for the thesis
+print("Consistency checks on the raw data (rows, share):")
+checks = {
+    "sleep + screen > 24h": df["sleep_hours"] + df["device_hours_per_day"] > 24,
+    "sleep + screen + study > 24h": df["sleep_hours"] + df["device_hours_per_day"] + df["study_mins"] / 60 > 24,
+    "social media time > screen time": df["social_media_mins"] / 60 > df["device_hours_per_day"],
+}
+for name, mask in checks.items():
+    print(f"  {name:35s} {mask.sum():5d}  ({mask.mean():.2%})")
+print()
+
+
+print("Rows outside the IQR interval (raw data):")
+union = {1.5: pd.Series(False, index=df.index), 3: pd.Series(False, index=df.index)}
+print(f"  {'column':25s} {'upper k=1.5':>12s} {'rows k=1.5':>11s} {'rows k=3':>9s}")
+for col in IQR_COLUMNS:
+    q1, q3 = df[col].quantile(0.25), df[col].quantile(0.75)
+    row = {}
+    for k in (1.5, 3):
+        m = (df[col] < q1 - k * (q3 - q1)) | (df[col] > q3 + k * (q3 - q1))
+        union[k] |= m
+        row[k] = m.sum()
+    print(f"  {col:25s} {q3 + 1.5 * (q3 - q1):12.0f} {row[1.5]:11d} {row[3]:9d}")
+print(f"  {'all rows (union)':25s} {'':12s} {union[1.5].sum():11d} {union[3].sum():9d}"
+      f"   (k=1.5: {union[1.5].mean():.1%} of the rows)")
+print()
+
 conditions = {}
 
 # the day has only 24 hours
-conditions["sleep + screen > 24h"] = df["sleep_hours"] + df["device_hours_per_day"] > 24
+conditions["sleep + screen > 24h"] = checks["sleep + screen > 24h"]
 # sleep + screen + study > 24h is NOT used: studying can be done on a computer,
 # so the same hour can be counted twice (these rows are mostly people with long screen time and high stress)
 
@@ -57,16 +84,28 @@ removed = df[remove].copy()
 removed["reason"] = reasons[remove]
 removed.to_csv(REMOVED_FILE, index=False)  # saved with id, so every removed row can be found
 
+# counts for the thesis
+n_sleep = conditions["sleep + screen > 24h"].sum()
+iqr_any = pd.Series(False, index=df.index)
+for k, m in conditions.items():
+    if k != "sleep + screen > 24h":
+        iqr_any |= m
+print()
+print("Removed by the sleep condition:", int(n_sleep))
+print("Removed by the IQR conditions (any column):", int(iqr_any.sum()))
+print("Rows meeting BOTH (overlap):", int((conditions["sleep + screen > 24h"] & iqr_any).sum()))
+
 df = df[~remove].copy()
 print()
-print("Rows removed by the conditions:", remove.sum())
+print("Rows removed by the conditions:", remove.sum(), f"({remove.mean():.2%} of the rows)")
 print("Rows left:", len(df), f"({len(df) / rows_start:.1%} of the original data)")
 print()
 
 # 3. new features
 # share of social media in the total screen time (0 - 1)
 # in some rows social media time is longer than the screen time, so the value is cut to 1
-df["social_share"] = ((df["social_media_mins"] / 60) / df["device_hours_per_day"]).clip(upper=1)
+raw_share = (df["social_media_mins"] / 60) / df["device_hours_per_day"]
+df["social_share"] = raw_share.clip(upper=1)
 
 # digital load index: mean of the z-scores of screen time, unlocks and notifications
 # (0 = average user, positive = more digital load than average)
@@ -88,6 +127,23 @@ print(df[new_cols].describe().round(3).to_string())
 print("NaN / inf in new features:",
       int(df[new_cols].isna().sum().sum()),
       int(np.isinf(df[new_cols]).sum().sum()))
+print()
+
+# counts for the thesis
+n = len(df)
+print("Numbers for the thesis (cleaned data, n =", n, ")")
+for flag in ["over_10h_screen_flag", "short_sleep_flag"]:
+    k = int(df[flag].sum())
+    print(f"  {flag}: flag = 1 for {k} rows ({k / n:.1%})")
+
+over = df["hours_over10"] > 0
+print(f"  hours_over10 > 0 for {over.sum()} rows; mean among them {df.loc[over, 'hours_over10'].mean():.2f} h, "
+      f"max {df['hours_over10'].max():.2f} h")
+
+n_cut = int((raw_share > 1).sum())
+print(f"  social_share: {n_cut} rows ({n_cut / n:.1%}) had social media time > screen time and were cut to 1; "
+      f"mean share {df['social_share'].mean():.3f}")
+print(f"  digital_load_index: mean {df['digital_load_index'].mean():.3f}, std {df['digital_load_index'].std():.3f}")
 print()
 
 # 4. drop the columns that must not be used for modelling and save

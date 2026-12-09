@@ -28,7 +28,6 @@ TARGET = "stress_level"
 HIGH_STRESS = 7      # stress >= 7 means high stress
 N_SPLITS = 10        
 MAIN_SEED = 42       
-FORCE_SET = "D (7)"
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(FINAL_DIR, exist_ok=True)
 
@@ -46,7 +45,7 @@ candidate_sets = {
     "D (7)":                             (A + ["over_10h_screen_flag", "sleep_hours", "physical_activity_days"], True),
     "D + hours_over10 (8)":              (A + ["over_10h_screen_flag", "hours_over10", "sleep_hours",
                                                "physical_activity_days"], True),
-    "B: broad behaviour (12, reference)": (B, False),
+    "B: broad behaviour (12, reference)": (B, True),
     "C: B + psychological (17, reference)": (C, False),
 }
 
@@ -99,16 +98,10 @@ table = pd.DataFrame(rows)
 
 # 2. the choice 
 eligible = table[table["deployable"]]
-if FORCE_SET is not None:
-    eligible = eligible[eligible["set"] == FORCE_SET]
 best = eligible.loc[eligible["roc_auc_mean"].idxmax()]
 limit = best["roc_auc_mean"] - best["roc_auc_std"] / np.sqrt(N_SPLITS)   # best minus one standard error
-if FORCE_SET is None:
-    equal = eligible[eligible["roc_auc_mean"] >= limit]
-    chosen = equal.sort_values(["n_features", "roc_auc_mean"], ascending=[True, False]).iloc[0]
-else:
-    equal = eligible
-    chosen = best
+equal = eligible[eligible["roc_auc_mean"] >= limit]
+chosen = equal.sort_values(["n_features", "roc_auc_mean"], ascending=[True, False]).iloc[0]
 table["chosen"] = (table["set"] == chosen["set"]) & (table["model"] == chosen["model"])
 # label for the file names = the name of the chosen set without special characters: "D (7)" -> "D_7"
 FILE_LABEL = re.sub(r"[^A-Za-z0-9]+", "_", chosen["set"]).strip("_")
@@ -124,7 +117,7 @@ print()
 print(f"Highest mean (deployable): {best['set']} + {best['model']} = {best['roc_auc_mean']:.3f}")
 print(f"Equally good (at least {limit:.3f}): {len(equal)} combinations")
 print(f"CHOSEN: {chosen['set']} + {chosen['model']} = {chosen['roc_auc_mean']:.3f} +/- {chosen['roc_auc_std']:.3f}"
-      + ("  (forced set)" if FORCE_SET else "  (fewest features among the equally good)"))
+      + "  (fewest features among the equally good)")
 print()
 
 plt.figure(figsize=(9, 6))

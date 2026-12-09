@@ -11,8 +11,8 @@ import dashboard_logic as L  # noqa: E402
 # features of the stress regression (the order is the order of the model's columns)
 EXPECTED_FEATURES = ["device_hours_per_day", "phone_unlocks", "notifications_per_day", "social_media_mins",
                      "over_10h_screen_flag", "hours_over10", "sleep_hours", "physical_activity_days"]
-# features of the classifier: the same list without hours_over10
-CLF_FEATURES = [c for c in EXPECTED_FEATURES if c != "hours_over10"]   # the classifier does not use hours_over10
+# features of the classifier: set A + sleep
+CLF_FEATURES = ["device_hours_per_day", "phone_unlocks", "notifications_per_day", "social_media_mins", "sleep_hours"]
 # what the user types in the dashboard: the two derived features (flag, hours above 10 h) are computed by the logic
 INPUT_COLUMNS = [c for c in EXPECTED_FEATURES if c not in ("over_10h_screen_flag", "hours_over10")]
 
@@ -28,7 +28,7 @@ def risk(inputs):
 
 
 class TestLoading(unittest.TestCase):
-    def test_models_use_feature_set_d(self):
+    def test_models_use_expected_features(self):
         # the saved models must use exactly the expected features in the expected order
         self.assertEqual(list(ART["reg"]["features"]), EXPECTED_FEATURES)
         self.assertEqual(list(ART["clf"]["features"]), CLF_FEATURES)
@@ -125,9 +125,13 @@ class TestDirections(unittest.TestCase):
     def test_more_sleep_lowers_risk(self):
         self.assertLess(risk({**TYPICAL, "sleep_hours": TYPICAL["sleep_hours"] + 1}), risk(TYPICAL))
 
-    def test_more_activity_lowers_risk(self):
-        self.assertLess(risk({**TYPICAL, "physical_activity_days": TYPICAL["physical_activity_days"] + 2}),
-                        risk(TYPICAL))
+    def test_activity_does_not_change_risk(self):
+        self.assertAlmostEqual(risk({**TYPICAL, "physical_activity_days": TYPICAL["physical_activity_days"] + 2}),
+                               risk(TYPICAL), places=9)
+
+    def test_more_activity_lowers_stress_estimate(self):
+        more = L.predict(ART, {**TYPICAL, "physical_activity_days": TYPICAL["physical_activity_days"] + 2})
+        self.assertLess(more["stress"], L.predict(ART, TYPICAL)["stress"])
 
     def test_social_media_alone_changes_little(self):
         # in the data social media alone is not related to stress: the change must be below 2 percentage points
@@ -136,12 +140,14 @@ class TestDirections(unittest.TestCase):
 
 
 class TestThreshold(unittest.TestCase):
-    def test_step_at_10_hours(self):
-        # the risk jumps when the screen time crosses 10 h (the pattern found in the EDA)
+    def test_no_step_at_10_hours(self):
+        # the classifier has no 10 h flag, so the risk grows smoothly through 10 h
         curve = L.risk_curve(ART, TYPICAL, hours_grid=np.array([9.5, 10.0, 10.5]))
         r = dict(zip(curve["hours"], curve["risk"]))
-        self.assertGreater(r[10.5] - r[9.5], 0.05)      # clear jump when crossing 10 h
-        self.assertGreater(r[10.5] - r[10.0], 0.04)
+        before, after = r[10.0] - r[9.5], r[10.5] - r[10.0]
+        self.assertGreater(before, 0)
+        self.assertGreater(after, 0)
+        self.assertLess(abs(after - before), 0.01)
 
     def test_curve_is_non_decreasing_overall(self):
         # the end of the risk curve (long screen time) is higher than its start (short screen time)
