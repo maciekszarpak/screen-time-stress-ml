@@ -96,14 +96,14 @@ plt.ylabel("mean stress")
 plt.title("Mean stress by sleep time (decreases, flattens above 8-9 h)")
 save("03a_stress_by_sleep")
 
-# 3b. sleep and screen time together: mean stress in a grid
+# 3b. sleep and screen time together - mean stress in a grid
 screen_bins = pd.cut(df["device_hours_per_day"], [0, 4, 6, 8, 10, 12, 24])
 sleep_bins = pd.cut(df["sleep_hours"], [0, 5, 6, 7, 8, 9, 12])
 pivot = df.pivot_table(values="stress_level", index=sleep_bins, columns=screen_bins,
                        aggfunc="mean", observed=True)
 counts = df.pivot_table(values="stress_level", index=sleep_bins, columns=screen_bins,
                         aggfunc="size", observed=True)
-MIN_N = 10  # cells with fewer people are hidden (a mean of 1-2 people is just noise)
+MIN_N = 10
 pivot = pivot.where(counts >= MIN_N)
 plt.figure(figsize=(9, 6))
 sns.heatmap(pivot, annot=True, fmt=".1f", cmap="YlOrRd")
@@ -112,7 +112,7 @@ plt.ylabel("sleep (hours)")
 plt.title(f"Mean stress: sleep x screen time (empty = fewer than {MIN_N} people)")
 save("03b_heatmap_sleep_screen")
 
-# 4. productivity (a negative result is also a result)
+# 4. productivity
 fig, axes = plt.subplots(2, 3, figsize=(16, 9))
 for ax, col in zip(axes.ravel(), ["device_hours_per_day", "sleep_hours", "stress_level",
                                   "focus_score", "happiness_score", "study_mins"]):

@@ -156,14 +156,16 @@ plt.close()
 # variables used in the IQR rule
 iqr_cols = ["device_hours_per_day", "phone_unlocks", "notifications_per_day",
             "social_media_mins", "study_mins"]
-fig, axes = plt.subplots(1, 5, figsize=(16, 3))
-for ax, col in zip(axes, iqr_cols):
-    sns.boxplot(x=df[col], ax=ax)
-    ax.set_title(col, fontsize=9)
+colors = sns.color_palette("tab10", len(iqr_cols))
+for col, color in zip(iqr_cols, colors):
+    fig, ax = plt.subplots(figsize=(6, 2.5))
+    # whiskers at 3 * IQR, the same factor as in the cleaning step
+    sns.boxplot(x=df[col], ax=ax, color=color, whis=3)
+    ax.set_title(col, fontsize=10)
     ax.set_xlabel("")
-plt.tight_layout()
-plt.savefig(OUT_DIR + "/iqr_boxplots.png", dpi=200)
-plt.close()
+    plt.tight_layout()
+    plt.savefig(OUT_DIR + "/iqr_boxplot_" + col + ".png", dpi=200)
+    plt.close()
 
 # a) stress in the two groups of the flag
 fig, ax = plt.subplots(figsize=(5, 4))

@@ -26,7 +26,7 @@ MAIN_SEED = 42
 MIN_R2 = 0.02      
 os.makedirs(OUT_DIR, exist_ok=True)
 
-#  feature sets; B and C are only references
+
 A = ["device_hours_per_day", "phone_unlocks", "notifications_per_day", "social_media_mins"]
 B = A + ["study_mins", "physical_activity_days", "sleep_hours", "sleep_quality",
          "social_share", "digital_load_index", "short_sleep_flag", "over_10h_screen_flag"]

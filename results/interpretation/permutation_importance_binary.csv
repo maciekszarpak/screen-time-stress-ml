@@ -1,0 +1,11 @@
+model,feature,mean,std
+LogisticRegression,device_hours_per_day,0.0644,0.0167
+LogisticRegression,notifications_per_day,0.0309,0.0105
+LogisticRegression,phone_unlocks,-0.0005,0.0016
+LogisticRegression,sleep_hours,0.0293,0.0061
+LogisticRegression,social_media_mins,0.0002,0.0008
+RandomForest,device_hours_per_day,0.0493,0.0121
+RandomForest,notifications_per_day,0.0343,0.0131
+RandomForest,phone_unlocks,0.0058,0.0058
+RandomForest,sleep_hours,0.033,0.0056
+RandomForest,social_media_mins,-0.0032,0.0074

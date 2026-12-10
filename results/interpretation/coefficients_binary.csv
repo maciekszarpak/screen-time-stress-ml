@@ -1,0 +1,6 @@
+feature,mean,std
+device_hours_per_day,0.3986,0.0323
+phone_unlocks,0.0367,0.0309
+notifications_per_day,0.2923,0.0194
+social_media_mins,0.0393,0.015
+sleep_hours,-0.272,0.0223
