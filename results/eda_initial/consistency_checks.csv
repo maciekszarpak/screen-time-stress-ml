@@ -1,0 +1,4 @@
+check,rows,share_percent
+sleep + screen time > 24h,1,0.03
+sleep + screen time + study > 24h,35,1.0
+social media time > screen time,331,9.46

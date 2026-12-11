@@ -18,6 +18,13 @@ print("Rows:", len(df), "Columns:", df.shape[1])
 
 sns.set_theme(style="whitegrid")
 
+# summary of the stress level (the first paragraph of Section 2.5)
+stress = df["stress_level"]
+pd.DataFrame({"metric": ["people", "mean", "median", "std", "share_stress_1_%", "share_stress_10_%", "share_stress_7_or_more_%"],
+              "value": [len(stress), stress.mean(), stress.median(), stress.std(),
+                        (stress == 1).mean() * 100, (stress == 10).mean() * 100, (stress >= 7).mean() * 100]}
+             ).round(2).to_csv(f"{OUT_DIR}/stress_summary.csv", index=False)
+
 
 def save(name):
     plt.tight_layout()
@@ -49,6 +56,8 @@ res = mean_by_bins("device_hours_per_day", "stress_level", bins)
 print("Mean stress by screen time (hours per day):")
 print(res[["mean", "se", "size"]].round(2).to_string())
 print()
+# Table 2.6: mean stress by screen time (groups include the upper limit)
+res[["size", "mean", "std", "se"]].round(2).rename_axis("screen_time_hours").to_csv(f"{OUT_DIR}/mean_stress_by_screen_time.csv")
 plt.figure(figsize=(9, 5))
 plt.bar(range(len(res)), res["mean"], yerr=res["se"], capsize=4)
 plt.xticks(range(len(res)), [str(i) for i in res.index], rotation=30)
@@ -84,8 +93,23 @@ for flag in ["over_10h_screen_flag", "short_sleep_flag"]:
     print(g.to_string())
     print()
 
+# flags: mean stress, median and share of people (the flags of Section 2.6)
+flag_tables = []
+for flag in ["over_10h_screen_flag", "short_sleep_flag"]:
+    g = df.groupby(flag)["stress_level"].agg(["mean", "median", "size"]).round(2)
+    g["share_%"] = (g["size"] / len(df) * 100).round(1)
+    g.insert(0, "flag", flag)
+    flag_tables.append(g.rename_axis("value").reset_index())
+pd.concat(flag_tables).to_csv(f"{OUT_DIR}/mean_stress_by_flags.csv", index=False)
+
 # 3. sleep vs stress
 res = mean_by_bins("sleep_hours", "stress_level", [0, 5, 6, 7, 8, 9, 10, 12])
+# Table 2.7: mean stress by sleep (groups include the upper limit)
+res[["size", "mean", "std", "se"]].round(2).rename_axis("sleep_hours").to_csv(f"{OUT_DIR}/mean_stress_by_sleep.csv")
+# mean stress by the number of active days per week (Section 2.5.2)
+activity = df.groupby("physical_activity_days")["stress_level"].agg(["size", "mean", "std"])
+activity["se"] = activity["std"] / np.sqrt(activity["size"])
+activity.round(2).to_csv(f"{OUT_DIR}/mean_stress_by_activity_days.csv")
 plt.figure(figsize=(9, 5))
 plt.bar(range(len(res)), res["mean"], yerr=res["se"], capsize=4, color="tab:green")
 plt.xticks(range(len(res)), [str(i) for i in res.index], rotation=30)
@@ -105,6 +129,9 @@ counts = df.pivot_table(values="stress_level", index=sleep_bins, columns=screen_
                         aggfunc="size", observed=True)
 MIN_N = 10
 pivot = pivot.where(counts >= MIN_N)
+# the cells of the heatmap (mean stress and the number of people)
+pivot.round(2).to_csv(f"{OUT_DIR}/heatmap_sleep_screen_mean.csv")
+counts.to_csv(f"{OUT_DIR}/heatmap_sleep_screen_count.csv")
 plt.figure(figsize=(9, 6))
 sns.heatmap(pivot, annot=True, fmt=".1f", cmap="YlOrRd")
 plt.xlabel("screen time (hours per day)")
@@ -134,10 +161,12 @@ save("04b_productivity_by_stress")
 
 r, p = stats.spearmanr(df["stress_level"], df["productivity_score"])
 print(f"Spearman stress ~ productivity: r = {r:.3f}, p = {p:.3f}")
+pd.DataFrame({"r": [round(r, 3)], "p": [round(p, 3)]}).to_csv(f"{OUT_DIR}/spearman_stress_productivity.csv", index=False)
 
 # 5. correlations
 num_cols = [c for c in df.select_dtypes("number").columns if df[c].nunique() > 2]
 corr = df[num_cols].corr(method="spearman")
+corr.round(3).to_csv(f"{OUT_DIR}/correlation_matrix.csv")  # all the correlations used in Section 2.5.3
 
 plt.figure(figsize=(14, 11))
 sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm", center=0, annot_kws={"size": 7})

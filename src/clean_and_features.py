@@ -57,6 +57,20 @@ print(f"  {'all rows (union)':25s} {'':12s} {union[1.5].sum():11d} {union[3].sum
       f"   (k=1.5: {union[1.5].mean():.1%} of the rows)")
 print()
 
+# the same counts saved as csv (the numbers in Section 2.3.4 of the thesis)
+iqr_rows = []
+for col in IQR_COLUMNS:
+    q1, q3 = df[col].quantile(0.25), df[col].quantile(0.75)
+    entry = {"column": col, "q1": q1, "q3": q3}
+    for k in (1.5, 3):
+        m = (df[col] < q1 - k * (q3 - q1)) | (df[col] > q3 + k * (q3 - q1))
+        entry[f"lower_limit_k{k}"] = q1 - k * (q3 - q1)
+        entry[f"upper_limit_k{k}"] = q3 + k * (q3 - q1)
+        entry[f"rows_k{k}"] = int(m.sum())
+    iqr_rows.append(entry)
+iqr_rows.append({"column": "all rows (union)", "rows_k1.5": int(union[1.5].sum()), "rows_k3": int(union[3].sum())})
+pd.DataFrame(iqr_rows).round(2).to_csv(os.path.dirname(REMOVED_FILE) + "/iqr_counts.csv", index=False)
+
 conditions = {}
 
 # the day has only 24 hours
@@ -100,6 +114,23 @@ print()
 print("Rows removed by the conditions:", remove.sum(), f"({remove.mean():.2%} of the rows)")
 print("Rows left:", len(df), f"({len(df) / rows_start:.1%} of the original data)")
 print()
+
+# summary of the cleaning saved as csv (Section 2.4 of the thesis)
+social_before = int(checks["social media time > screen time"].sum())
+social_after = int((df["social_media_mins"] / 60 > df["device_hours_per_day"]).sum())
+summary = [
+    ("rows at start", rows_start),
+    ("removed: sleep + screen > 24h", int(n_sleep)),
+    ("removed: IQR condition (any column)", int(iqr_any.sum())),
+    ("removed: both conditions (overlap)", int((conditions["sleep + screen > 24h"] & iqr_any).sum())),
+    ("removed in total", int(remove.sum())),
+    ("removed in total (% of rows)", round(remove.mean() * 100, 2)),
+    ("rows left", len(df)),
+    ("rows left (% of the original data)", round(len(df) / rows_start * 100, 1)),
+    ("social media time > screen time, before cleaning", social_before),
+    ("social media time > screen time, after cleaning", social_after),
+]
+pd.DataFrame(summary, columns=["item", "value"]).to_csv(os.path.dirname(REMOVED_FILE) + "/cleaning_summary.csv", index=False)
 
 # 3. new features
 # share of social media in the total screen time (0 - 1)

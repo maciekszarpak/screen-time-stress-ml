@@ -1,0 +1,17 @@
+variable,assumed_min,assumed_max,observed_min,observed_max,rows_outside
+age,13.0,100.0,13.0,50.0,0.0
+device_hours_per_day,0.0,24.0,0.28,17.16,0.0
+phone_unlocks,0.0,,9.0,374.0,0.0
+notifications_per_day,0.0,,22.0,1211.0,0.0
+social_media_mins,0.0,1440.0,0.0,631.0,0.0
+study_mins,0.0,1440.0,0.0,418.0,0.0
+physical_activity_days,0.0,7.0,0.0,7.0,0.0
+sleep_hours,0.0,24.0,3.0,11.00456608768657,0.0
+sleep_quality,,,1.0,5.0,
+anxiety_score,,,0.0,27.154216664249446,
+depression_score,,,0.0,27.0,
+stress_level,,,1.0,10.0,
+happiness_score,,,0.0,10.0,
+focus_score,,,0.0,100.0,
+productivity_score,,,33.0,95.0,
+digital_dependence_score,,,5.6,89.2,

@@ -168,7 +168,7 @@ with tab_curve:
                        range=[0, 100]), height=400)
     st.plotly_chart(figc, width="stretch")
     st.caption("Your other habits are scaled together with screen time (more time on screens means "
-               "proportionally more unlocks, notifications and social media). The dashed line marks the 10 h "
+               "proportionally more unlocks and social media; the notifications stay the same, because in the data they are not related to screen time). The dashed line marks the 10 h "
                "threshold found in the data analysis; the risk model has no step there, so the curve is smooth.")
 
     st.subheader("What if you change your habits?")

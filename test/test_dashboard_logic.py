@@ -194,10 +194,11 @@ class TestWhatIf(unittest.TestCase):
         self.assertAlmostEqual(L.what_if(ART, self.HEAVY)["risk"], risk(self.HEAVY), places=6)
 
     def test_scaling_keeps_habits_proportional(self):
-        # half of the screen time -> half of the unlocks and notifications
+        # half of the screen time -> half of the unlocks and social media, notifications unchanged
         new = L.scale_usage(self.HEAVY, 6)               # half of the screen time
         self.assertAlmostEqual(new["phone_unlocks"], self.HEAVY["phone_unlocks"] / 2)
-        self.assertAlmostEqual(new["notifications_per_day"], self.HEAVY["notifications_per_day"] / 2)
+        self.assertAlmostEqual(new["social_media_mins"], self.HEAVY["social_media_mins"] / 2)
+        self.assertAlmostEqual(new["notifications_per_day"], self.HEAVY["notifications_per_day"])
 
 
 class TestWarningsAndRecommendations(unittest.TestCase):

@@ -103,11 +103,40 @@ social_over_screen = df["social_media_mins"] / 60 > df["device_hours_per_day"]
 print("  social media time > screen time:", social_over_screen.sum())
 print()
 
+
+# Table 2.5: logical consistency checks
+consistency = pd.DataFrame({
+    "check": ["sleep + screen time > 24h", "sleep + screen time + study > 24h", "social media time > screen time"],
+    "rows": [int(sleep_screen.sum()), int(sleep_screen_study.sum()), int(social_over_screen.sum())]})
+consistency["share_percent"] = (consistency["rows"] / len(df) * 100).round(2)
+consistency.to_csv(OUT_DIR + "/consistency_checks.csv", index=False)
+
+# Table 2.2: assumed and observed ranges
+assumed = dict(limits, phone_unlocks=(0, None), notifications_per_day=(0, None))
+range_rows = []
+for col in numeric_cols:
+    low, high = assumed.get(col, (None, None))
+    outside = None
+    if low is not None:
+        too_high = (df[col] > high) if high is not None else False
+        outside = int(((df[col] < low) | too_high).sum())
+    range_rows.append({"variable": col, "assumed_min": low, "assumed_max": high,
+                       "observed_min": df[col].min(), "observed_max": df[col].max(), "rows_outside": outside})
+pd.DataFrame(range_rows).to_csv(OUT_DIR + "/value_ranges.csv", index=False)
+
 # categorical columns
 for col in categorical_cols:
     print(col)
     print(df[col].value_counts())
     print()
+
+# Table 2.4: counts and shares of the categories
+category_rows = []
+for col in categorical_cols:
+    for category, n in df[col].value_counts().items():
+        category_rows.append({"variable": col, "category": category, "count": int(n),
+                              "share_percent": round(n / len(df) * 100, 1)})
+pd.DataFrame(category_rows).to_csv(OUT_DIR + "/categorical_counts.csv", index=False)
 
 # histograms of all numerical variables 
 fig, axes = plt.subplots(4, 4, figsize=(18, 14))

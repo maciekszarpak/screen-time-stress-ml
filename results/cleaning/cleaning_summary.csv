@@ -1,0 +1,11 @@
+item,value
+rows at start,3500.0
+removed: sleep + screen > 24h,1.0
+removed: IQR condition (any column),22.0
+removed: both conditions (overlap),0.0
+removed in total,23.0
+removed in total (% of rows),0.66
+rows left,3477.0
+rows left (% of the original data),99.3
+"social media time > screen time, before cleaning",331.0
+"social media time > screen time, after cleaning",312.0

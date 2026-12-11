@@ -1,0 +1,28 @@
+variable,category,count,share_percent
+gender,Female,1835,52.4
+gender,Male,1665,47.6
+region,Europe,797,22.8
+region,Asia,739,21.1
+region,North America,622,17.8
+region,Africa,578,16.5
+region,South America,425,12.1
+region,Middle East,339,9.7
+income_level,Low,1139,32.5
+income_level,Lower-Mid,1044,29.8
+income_level,Upper-Mid,842,24.1
+income_level,High,475,13.6
+education_level,Bachelor,1573,44.9
+education_level,High School,1103,31.5
+education_level,Master,652,18.6
+education_level,PhD,172,4.9
+daily_role,Full-time Employee,1429,40.8
+daily_role,Student,905,25.9
+daily_role,Part-time/Shift,659,18.8
+daily_role,Unemployed_Looking,358,10.2
+daily_role,Caregiver/Home,149,4.3
+high_risk_flag,0,2795,79.9
+high_risk_flag,1,705,20.1
+device_type,Android,903,25.8
+device_type,Tablet,888,25.4
+device_type,Laptop,886,25.3
+device_type,iPhone,823,23.5

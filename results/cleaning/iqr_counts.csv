@@ -1,0 +1,7 @@
+column,q1,q3,lower_limit_k1.5,upper_limit_k1.5,rows_k1.5,lower_limit_k3,upper_limit_k3,rows_k3
+device_hours_per_day,4.87,9.15,-1.56,15.58,32,-7.99,22.01,0
+phone_unlocks,96.0,187.0,-40.5,323.5,16,-177.0,460.0,0
+notifications_per_day,170.0,434.0,-226.0,830.0,189,-622.0,1226.0,0
+social_media_mins,68.0,204.0,-136.0,408.0,238,-340.0,612.0,22
+study_mins,42.0,163.0,-139.5,344.5,11,-321.0,526.0,0
+all rows (union),,,,,468,,,22

@@ -124,7 +124,7 @@ def scale_usage(inputs, new_hours):
     factor = new_h / old_h                 # for example 8 h -> 6 h gives 0.75
     new = dict(inputs)                    
     new["device_hours_per_day"] = new_h
-    for k in ("phone_unlocks", "notifications_per_day", "social_media_mins"):
+    for k in ("phone_unlocks", "social_media_mins"):
         new[k] = new[k] * factor
     return new
 
