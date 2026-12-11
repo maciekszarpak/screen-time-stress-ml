@@ -52,7 +52,7 @@ def load_artifacts():
     if missing:
         raise FileNotFoundError(
             "Missing files: " + ", ".join(str(p.relative_to(ROOT)) for p in missing) +
-            ". Run src/clean_and_features.py, src/train_regression_select.py and src/train_binary.py first.")
+            ". Run src/clean_and_features.py, src/train_regression.py and src/train_binary.py first.")
     # every joblib file is a dictionary
     reg = joblib.load(reg_file)
     clf = joblib.load(clf_file)
